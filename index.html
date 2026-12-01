@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Palpites La Liga</title>
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--tx:#1b1b1b;--mu:#777;--bd:#e3e3df;--ac:#c8102e;--ok:#1a9a4a;--ko:#d93a3a}
+@media(prefers-color-scheme:dark){:root{--bg:#121212;--card:#1d1d1d;--tx:#eee;--mu:#999;--bd:#333;--ac:#ff4d63;--ok:#3ccf74;--ko:#ff6b6b}}
+*{box-sizing:border-box}html{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:70px}
+header{padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:18px;margin:0}small,.mu{color:var(--mu);font-size:12px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:8px 12px}
+.m{cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:14px}
+button.g{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd)}
+nav a{flex:1;text-align:center;padding:14px 4px;font-size:13px;color:var(--mu)}nav a.on{color:var(--ac);font-weight:600}
+.bar{height:6px;background:var(--bd);border-radius:3px;margin-top:6px}.bar i{display:block;height:100%;background:var(--ac);border-radius:3px}
+.r{padding:8px 0;border-bottom:1px solid var(--bd)}.r:last-child{border:0}
+.row{display:flex;justify-content:space-between;gap:8px}
+.ok{color:var(--ok)}.ko{color:var(--ko)}
+.f{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:4px;color:#fff;font-size:11px;margin-right:2px}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:6px 3px;text-align:center;border-bottom:1px solid var(--bd)}td:first-child,th:first-child{text-align:left}
+.tw{overflow-x:auto}select{width:100%;padding:8px;margin:4px 0;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+</style>
+</head>
+<body>
+<header><div><h1>⚽ Palpites La Liga</h1><small id="st">A carregar…</small></div><button onclick="load(true)">Atualizar</button></header>
+<div id="app"></div>
+<nav><a data-t="j" class="on">Jogos</a><a data-t="r">Resultados</a><a data-t="e">Equipas</a></nav>
+<script>
+const EMBED="Div,Date,Time,HomeTeam,AwayTeam,FTHG,FTAG,HTHG,HTAG,HC,AC,HY,AY\nSP1,15/08/2026,18:30,Alaves,Getafe,3,0,0,0,5,3,4,3\nSP1,15/08/2026,20:30,Sevilla,Vallecano,2,1,0,1,1,2,4,4\nSP1,16/08/2026,16:00,Santander,Villarreal,2,2,2,2,6,10,2,4\nSP1,16/08/2026,18:00,Espanol,Levante,3,0,2,0,0,1,3,0\nSP1,17/08/2026,20:00,La Coruna,Elche,1,1,1,0,2,6,2,2\nSP1,19/08/2026,20:00,Ath Madrid,Malaga,2,0,0,0,6,1,2,3\nSP1,20/08/2026,20:00,Vallecano,Alaves,1,1,0,0,9,7,1,2\nSP1,21/08/2026,20:00,Betis,Sociedad,1,0,0,0,4,5,3,3\nSP1,22/08/2026,16:00,Ath Bilbao,Sevilla,1,3,0,1,10,3,2,5\nSP1,22/08/2026,18:30,Valencia,Celta,0,0,0,0,1,2,2,3\nSP1,22/08/2026,20:30,Espanol,Real Madrid,1,2,1,1,0,8,5,1\nSP1,23/08/2026,16:00,Ath Madrid,Villarreal,2,2,0,0,5,3,3,2\nSP1,23/08/2026,18:30,Getafe,Santander,1,0,0,0,8,6,1,3\nSP1,23/08/2026,20:30,Elche,Barcelona,0,5,0,2,3,1,1,0\nSP1,24/08/2026,18:30,Osasuna,Levante,0,0,0,0,9,4,2,1\nSP1,24/08/2026,20:30,Malaga,La Coruna,1,1,1,1,7,4,1,4\nSP1,25/08/2026,20:00,Valencia,Betis,0,1,0,0,8,2,2,1\nSP1,26/08/2026,20:00,Real Madrid,Sociedad,4,1,1,1,4,7,3,3\nSP1,27/08/2026,19:30,Celta,Osasuna,1,2,1,0,5,3,0,1\nSP1,27/08/2026,20:00,Barcelona,Ath Bilbao,2,0,1,0,12,5,1,2\nSP1,28/08/2026,18:00,Santander,Elche,3,2,3,0,5,10,2,1\nSP1,28/08/2026,20:30,Alaves,Villarreal,1,0,1,0,5,9,3,1\nSP1,29/08/2026,16:00,Levante,Betis,5,2,2,2,5,8,1,1\nSP1,29/08/2026,18:00,Sociedad,Espanol,2,1,1,1,7,3,2,4\nSP1,29/08/2026,20:30,Sevilla,Ath Madrid,1,3,0,3,4,2,2,2\nSP1,30/08/2026,16:00,Real Madrid,Malaga,4,0,3,0,9,6,0,2\nSP1,30/08/2026,18:30,La Coruna,Valencia,3,1,2,1,5,5,2,1\nSP1,30/08/2026,20:30,Celta,Ath Bilbao,0,2,0,2,4,7,0,3\nSP1,31/08/2026,18:30,Osasuna,Getafe,1,0,1,0,1,3,5,4\nSP1,31/08/2026,20:30,Barcelona,Vallecano,5,2,2,1,9,5,0,1\nSP1,03/09/2026,20:00,Sociedad,Celta,0,0,0,0,11,3,2,3\nSP1,04/09/2026,20:00,Betis,Real Madrid,1,0,0,0,6,10,3,5\nSP1,05/09/2026,15:15,Ath Bilbao,Ath Madrid,3,0,0,0,3,8,0,1\nSP1,05/09/2026,17:30,Vallecano,Santander,3,2,2,2,9,6,3,2\nSP1,05/09/2026,20:00,Villarreal,La Coruna,2,3,1,1,7,1,2,2\nSP1,06/09/2026,15:15,Valencia,Barcelona,0,5,0,2,1,4,1,3\nSP1,06/09/2026,17:30,Alaves,Osasuna,5,2,2,0,4,1,1,2\nSP1,06/09/2026,17:30,Malaga,Levante,0,0,0,0,6,4,4,2\nSP1,06/09/2026,20:00,Espanol,Sevilla,1,1,0,0,0,4,2,3\nSP1,07/09/2026,18:00,Getafe,Celta,1,1,1,0,3,5,4,2\nSP1,07/09/2026,20:30,Elche,Sociedad,2,3,0,2,6,7,4,1\nSP1,11/09/2026,20:00,Sevilla,Valencia,1,0,0,0,6,4,1,2\nSP1,12/09/2026,13:00,Santander,Alaves,2,1,1,1,4,6,2,3\nSP1,12/09/2026,15:15,Osasuna,Espanol,0,2,0,2,3,4,2,3\nSP1,12/09/2026,17:30,Ath Bilbao,Elche,1,1,0,0,7,1,3,3\nSP1,12/09/2026,20:00,Real Madrid,Vallecano,4,1,3,0,11,5,0,1\nSP1,13/09/2026,13:00,Celta,Malaga,1,1,1,0,1,5,1,1\nSP1,13/09/2026,15:15,Levante,Barcelona,2,4,0,2,3,5,1,1\nSP1,13/09/2026,17:30,Getafe,La Coruna,1,1,0,0,3,7,3,1\nSP1,13/09/2026,20:00,Sociedad,Ath Madrid,0,3,0,0,9,3,3,1\nSP1,14/09/2026,20:00,Villarreal,Betis,1,2,1,2,7,4,1,0\nSP1,15/09/2026,18:00,Vallecano,Espanol,2,1,2,0,3,5,5,1\nSP1,15/09/2026,19:00,Alaves,Valencia,0,1,0,0,2,5,1,4\nSP1,15/09/2026,20:30,Elche,Real Madrid,2,3,0,2,2,5,4,2\nSP1,16/09/2026,18:00,Ath Madrid,Osasuna,4,0,1,0,8,0,1,2\nSP1,16/09/2026,18:00,La Coruna,Sevilla,0,1,0,0,4,4,1,4\nSP1,16/09/2026,20:30,Barcelona,Santander,7,2,4,1,18,0,3,2\nSP1,17/09/2026,18:00,Betis,Getafe,1,0,1,0,4,3,0,0\nSP1,17/09/2026,20:30,Malaga,Villarreal,1,3,1,2,4,8,0,0\nSP1,18/09/2026,20:00,Espanol,Elche,1,3,0,2,3,3,2,2\nSP1,19/09/2026,13:00,Osasuna,Vallecano,1,1,1,0,4,4,3,2\nSP1,19/09/2026,15:15,Ath Bilbao,Alaves,0,0,0,0,5,1,2,0\nSP1,19/09/2026,17:30,Celta,Santander,5,0,2,0,3,3,2,5\nSP1,19/09/2026,20:00,Sevilla,Barcelona,1,3,1,1,1,3,1,0\nSP1,20/09/2026,13:00,Getafe,Malaga,1,0,0,0,5,9,4,2\nSP1,20/09/2026,15:15,Ath Madrid,Real Madrid,2,1,0,0,3,1,2,2\nSP1,20/09/2026,17:30,La Coruna,Betis,1,1,0,1,11,5,1,1\nSP1,20/09/2026,17:30,Villarreal,Levante,3,1,1,1,7,1,1,1\nSP1,20/09/2026,20:00,Valencia,Sociedad,2,3,0,1,7,5,2,1\nSP1,09/10/2026,20:00,Malaga,Espanol,1,1,0,1,8,2,4,5\nSP1,10/10/2026,15:15,Alaves,Ath Madrid,1,2,1,1,0,10,0,3\nSP1,10/10/2026,17:30,Barcelona,Getafe,3,0,2,0,9,2,2,4\nSP1,10/10/2026,20:00,Real Madrid,Villarreal,1,0,0,0,9,3,5,2\nSP1,11/10/2026,13:00,Elche,Celta,0,0,0,0,5,2,1,3\nSP1,11/10/2026,15:15,Sociedad,La Coruna,3,2,2,0,7,10,1,2\nSP1,11/10/2026,17:30,Betis,Osasuna,5,2,2,0,8,4,2,5\nSP1,11/10/2026,20:00,Santander,Valencia,2,2,1,1,8,3,3,3\nSP1,12/10/2026,20:00,Levante,Sevilla,3,3,0,1,5,2,2,4\nSP1,16/10/2026,20:00,La Coruna,Levante,1,1,0,0,3,5,2,2\nSP1,17/10/2026,13:00,Espanol,Ath Madrid,0,1,0,0,4,12,2,5\nSP1,17/10/2026,15:15,Villarreal,Elche,0,0,0,0,10,5,2,4\nSP1,17/10/2026,17:30,Betis,Barcelona,2,5,1,2,2,5,3,2\nSP1,17/10/2026,20:00,Valencia,Ath Bilbao,0,0,0,0,2,6,3,3\nSP1,18/10/2026,13:00,Osasuna,Santander,2,0,1,0,7,4,2,3\nSP1,18/10/2026,15:15,Celta,Alaves,2,1,0,0,0,4,1,1\nSP1,18/10/2026,17:30,Malaga,Sociedad,2,5,0,2,4,5,1,2\nSP1,18/10/2026,20:00,Real Madrid,Sevilla,4,1,2,0,1,2,2,2\nSP1,19/10/2026,20:00,Getafe,Vallecano,1,1,0,1,8,8,6,3\nSP1,21/10/2026,19:00,Levante,Ath Bilbao,3,1,2,0,3,9,2,1\nSP1,23/10/2026,20:00,Alaves,Malaga,1,1,0,1,7,2,2,1\nSP1,24/10/2026,13:00,Vallecano,Elche,0,3,0,2,3,3,3,3\nSP1,24/10/2026,15:15,Santander,Espanol,2,1,0,0,9,4,3,4\nSP1,24/10/2026,17:30,Valencia,Villarreal,1,2,1,0,6,9,5,3\nSP1,24/10/2026,20:00,Ath Madrid,La Coruna,1,0,0,0,3,4,4,2\nSP1,25/10/2026,13:00,Ath Bilbao,Getafe,4,0,2,0,2,4,1,3\nSP1,25/10/2026,15:15,Celta,Betis,0,0,0,0,3,4,2,1\nSP1,25/10/2026,17:30,Sociedad,Levante,2,1,2,1,2,3,1,3\nSP1,25/10/2026,20:00,Barcelona,Real Madrid,1,2,0,1,6,6,3,3\nSP1,26/10/2026,20:00,Sevilla,Osasuna,2,0,1,0,7,4,1,2\nSP1,30/10/2026,20:00,Villarreal,Espanol,0,1,0,0,7,3,3,3\nSP1,31/10/2026,13:00,Levante,Ath Madrid,0,2,0,1,5,3,0,0\nSP1,31/10/2026,15:15,Vallecano,Celta,3,0,1,0,4,3,2,1\nSP1,31/10/2026,17:30,Betis,Malaga,2,1,2,0,10,3,2,2\nSP1,31/10/2026,20:00,Barcelona,Alaves,6,1,4,0,3,3,2,3\nSP1,01/11/2026,13:00,Getafe,Sevilla,3,1,0,1,2,2,2,4\nSP1,01/11/2026,15:15,Santander,Real Madrid,0,3,0,3,4,6,2,0\nSP1,01/11/2026,17:30,Elche,Valencia,0,1,0,0,6,2,3,2\nSP1,01/11/2026,20:00,Ath Bilbao,Sociedad,2,1,2,1,5,8,2,4\nSP1,02/11/2026,20:00,La Coruna,Osasuna,2,1,0,1,8,2,0,4\nSP1,06/11/2026,20:00,Sevilla,Alaves,0,0,0,0,5,4,2,3\nSP1,07/11/2026,13:00,Malaga,Santander,1,2,1,0,6,3,6,2\nSP1,07/11/2026,15:15,Espanol,La Coruna,0,0,0,0,9,5,4,4\nSP1,07/11/2026,17:30,Osasuna,Ath Bilbao,1,1,0,0,6,4,3,1\nSP1,07/11/2026,20:00,Valencia,Real Madrid,0,3,0,2,2,5,4,3\nSP1,08/11/2026,13:00,Elche,Betis,0,2,0,0,9,8,4,0\nSP1,08/11/2026,15:15,Sociedad,Vallecano,1,0,0,0,7,6,2,2\nSP1,08/11/2026,17:30,Celta,Levante,0,0,0,0,6,1,1,2\nSP1,08/11/2026,17:30,Villarreal,Getafe,2,0,0,0,9,4,2,2\nSP1,08/11/2026,20:00,Ath Madrid,Barcelona,1,2,1,1,4,2,4,1\nSP1,20/11/2026,20:00,Ath Bilbao,Espanol,0,1,0,0,9,2,3,1\nSP1,21/11/2026,13:00,Alaves,La Coruna,3,1,1,1,8,2,4,4\nSP1,21/11/2026,15:15,Vallecano,Valencia,0,1,0,1,8,5,2,1\nSP1,21/11/2026,17:30,Sevilla,Betis,1,1,0,0,7,2,5,4\nSP1,21/11/2026,20:00,Real Madrid,Celta,2,1,0,1,8,3,1,2\nSP1,22/11/2026,13:00,Barcelona,Villarreal,3,2,0,2,10,0,2,6\nSP1,22/11/2026,15:15,Santander,Sociedad,3,2,2,1,7,14,2,2\nSP1,22/11/2026,17:30,Osasuna,Malaga,1,0,1,0,4,1,4,0\nSP1,22/11/2026,20:00,Getafe,Ath Madrid,0,3,0,2,2,7,2,2\nSP1,23/11/2026,20:00,Levante,Elche,1,1,0,0,5,1,4,1\nSP1,27/11/2026,20:00,Levante,Santander,1,3,1,0,9,5,2,2\nSP1,28/11/2026,13:00,Betis,Vallecano,0,1,0,0,9,2,4,2\nSP1,28/11/2026,15:15,Malaga,Ath Bilbao,3,4,1,4,9,5,1,3\nSP1,28/11/2026,17:30,Elche,Ath Madrid,2,3,1,3,5,1,3,3\nSP1,28/11/2026,20:00,Real Madrid,Alaves,1,2,0,1,13,1,4,3\nSP1,29/11/2026,13:00,Valencia,Osasuna,1,1,0,0,6,5,3,2\nSP1,29/11/2026,15:15,La Coruna,Barcelona,1,5,1,2,4,8,1,2\nSP1,29/11/2026,17:30,Celta,Villarreal,1,2,1,1,3,2,1,6\nSP1,29/11/2026,20:00,Sociedad,Sevilla,2,4,0,2,2,3,1,4\nSP1,30/11/2026,20:00,Espanol,Getafe,0,0,0,0,4,3,2,3\n",EMBED_T=1796169600000,EMBED_ONLY=false;
+const K=4, now=new Date();
+const sy=now.getFullYear(), s0=now.getMonth()>=6?sy:sy-1;
+const SC=String(s0).slice(2)+String(s0+1).slice(2);
+const URLS={h:`https://www.football-data.co.uk/mmz4281/${SC}/SP1.csv`,f:'https://www.football-data.co.uk/fixtures.csv'};
+// COLA AQUI o endereço do teu proxy Cloudflare (ver instruções). Ex: 'https://laliga.meuuser.workers.dev'
+const WORKER='';
+const PX=[...(WORKER?[u=>WORKER+'?url='+encodeURIComponent(u)]:[]),u=>u,
+ u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
+ u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u),
+ u=>'https://corsproxy.io/?'+encodeURIComponent(u)];
+let T={},L={},played=[],fix=[],tab='j';
+const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+const $=s=>document.querySelector(s), app=$('#app');
+
+const LOC={h:'data/SP1.csv',f:'data/fixtures.csv'};
+async function get(u,loc){try{const r=await fetch(loc+'?'+Date.now());if(r.ok){const t=await r.text();if(t.includes('HomeTeam'))return t}}catch(e){}
+  for(const p of PX){try{const r=await fetch(p(u));if(r.ok){const t=await r.text();if(t.includes('HomeTeam'))return t}}catch(e){}}throw 0}
+function csv(t){const l=t.trim().split(/\r?\n/),h=l[0].replace(/^\uFEFF/,'').split(',');return l.slice(1).map(x=>{const v=x.split(','),o={};h.forEach((k,i)=>o[k]=v[i]);return o})}
+const pd=s=>{const[d,m,y]=s.split('/').map(Number);return new Date(y<100?2000+y:y,m-1,d)};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmt=d=>d.toLocaleDateString('pt-PT',{weekday:'short',day:'2-digit',month:'2-digit'});
+
+async function load(force){
+  $('#st').textContent='A carregar dados…';
+  let c=ls('cache')||{};
+  try{if(EMBED_ONLY)throw 0;const[h,f]=await Promise.all([get(URLS.h,LOC.h),get(URLS.f,LOC.f).catch(()=>c.f||'')]);c={h,f,t:Date.now()};ls('cache',c)}
+  catch(e){if(EMBED&&(!c.h||(c.t||0)<EMBED_T))c={h:EMBED,f:'',t:EMBED_T};if(!c.h){app.innerHTML=`<div class="c">Não foi possível obter os dados online.${location.protocol==='https:'?'':'<br><b>Abre a página pelo link do GitHub Pages e corre a ação “Atualizar dados”.</b>'}<br><br>Carrega manualmente os ficheiros <b>SP1.csv</b> (resultados) e, se quiseres o calendário, <b>fixtures.csv</b>. Podes escolher os dois de uma vez:<br><br><input type="file" accept=".csv" multiple onchange="up(this)"></div>`;$('#st').textContent='Sem ligação';return}}
+  ingest(c);
+}
+function up(i){Promise.all([...i.files].map(f=>f.text())).then(ts=>{let h='',f='';ts.forEach(t=>{if(/FTHG/.test(t.slice(0,300)))h=t;else f=t});if(h){const c={h,f,t:Date.now()};ls('cache',c);ingest(c)}else alert('Escolhe o ficheiro SP1.csv')})}
+function ingest(c){
+  const rows=csv(c.h).filter(r=>r.HomeTeam);
+  played=rows.filter(r=>r.FTHG!==''&&r.FTHG!==undefined).map(r=>({d:pd(r.Date),H:r.HomeTeam,A:r.AwayTeam,hg:+r.FTHG,ag:+r.FTAG,h1h:+r.HTHG,h1a:+r.HTAG,hc:+r.HC,ac:+r.AC,hy:+r.HY,ay:+r.AY})).sort((a,b)=>a.d-b.d);
+  const pk=new Set(played.map(p=>p.H+p.A));
+  fix=c.f?csv(c.f).filter(r=>r.Div==='SP1'&&r.HomeTeam).map(r=>({d:pd(r.Date),t:r.Time,H:r.HomeTeam,A:r.AwayTeam})).filter(m=>!pk.has(m.H+m.A)||m.d>=new Date(now-864e5)).sort((a,b)=>a.d-b.d):[];
+  stats();
+  $('#st').textContent=`${played.length} jogos de ${SC.slice(0,2)}/${SC.slice(2)} · atualizado ${new Date(c.t).toLocaleDateString('pt-PT')} ${new Date(c.t).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})}`;
+  show(tab);
+}
+const z=()=>({n:0,g:0,gc:0,c:0,cc:0,h1:0,h1c:0,h2:0,h2c:0,y:0,yc:0});
+function stats(){
+  T={};L={h:z(),a:z()};
+  const add=(x,o)=>{for(const k in o)x[k]+=o[k]||0;x.n++};
+  played.forEach(p=>{
+    const h={g:p.hg,gc:p.ag,c:p.hc,cc:p.ac,h1:p.h1h,h1c:p.h1a,h2:p.hg-p.h1h,h2c:p.ag-p.h1a,y:p.hy,yc:p.ay};
+    const a={g:p.ag,gc:p.hg,c:p.ac,cc:p.hc,h1:p.h1a,h1c:p.h1h,h2:p.ag-p.h1a,h2c:p.hg-p.h1h,y:p.ay,yc:p.hy};
+    (T[p.H]??={h:z(),a:z()});(T[p.A]??={h:z(),a:z()});
+    add(T[p.H].h,h);add(T[p.A].a,a);add(L.h,h);add(L.a,a);
+  });
+}
+const sh=(s,n,l)=>(s+l*K)/(n+K);
+function ex(H,A,f,a){
+  const lh=L.h[f]/L.h.n||.01, la=L.a[f]/L.a.n||.01;
+  return[sh(T[H].h[f],T[H].h.n,lh)*sh(T[A].a[a],T[A].a.n,lh)/lh, sh(T[A].a[f],T[A].a.n,la)*sh(T[H].h[a],T[H].h.n,la)/la];
+}
+const pois=(l,k)=>{let p=Math.exp(-l);for(let i=1;i<=k;i++)p*=l/i;return p};
+const ov=(l,x)=>{let s=0;for(let i=0;i<=Math.floor(x);i++)s+=pois(l,i);return 1-s};
+// definição dos mercados
+const D=[],add=(id,cat,lab,p,ev)=>D.push({id,cat,lab,p,ev});
+add('1','Resultado',(h,a)=>'Vitória '+h,c=>c.S((h,a)=>h>a),r=>r.hg>r.ag);
+add('2','Resultado',(h,a)=>'Vitória '+a,c=>c.S((h,a)=>a>h),r=>r.ag>r.hg);
+add('x','Resultado',()=>'Empate',c=>c.S((h,a)=>h==a),r=>r.hg==r.ag);
+add('1x','Resultado',(h)=>h+' ou empate',c=>c.S((h,a)=>h>=a),r=>r.hg>=r.ag);
+add('x2','Resultado',(h,a)=>a+' ou empate',c=>c.S((h,a)=>a>=h),r=>r.ag>=r.hg);
+add('hc1','Handicap',(h)=>h+' -1.5',c=>c.S((h,a)=>h-a>=2),r=>r.hg-r.ag>=2);
+add('hc2','Handicap',(h)=>h+' +1.5',c=>c.S((h,a)=>h-a>=-1),r=>r.hg-r.ag>=-1);
+add('ha1','Handicap',(h,a)=>a+' -1.5',c=>c.S((h,a)=>a-h>=2),r=>r.ag-r.hg>=2);
+add('ha2','Handicap',(h,a)=>a+' +1.5',c=>c.S((h,a)=>a-h>=-1),r=>r.ag-r.hg>=-1);
+[1.5,2.5,3.5].forEach(x=>{
+  add('go'+x,'Golos',()=>'Mais de '+x+' golos',c=>ov(c.lh+c.la,x),r=>r.hg+r.ag>x);
+  add('gu'+x,'Golos',()=>'Menos de '+x+' golos',c=>1-ov(c.lh+c.la,x),r=>r.hg+r.ag<x)});
+add('by','Golos',()=>'Ambas marcam: Sim',c=>(1-pois(c.lh,0))*(1-pois(c.la,0)),r=>r.hg>0&&r.ag>0);
+add('bn','Golos',()=>'Ambas marcam: Não',c=>1-(1-pois(c.lh,0))*(1-pois(c.la,0)),r=>!(r.hg>0&&r.ag>0));
+add('hs','Golos',h=>h+' marca',c=>1-pois(c.lh,0),r=>r.hg>0);
+add('as','Golos',(h,a)=>a+' marca',c=>1-pois(c.la,0),r=>r.ag>0);
+add('h15','Golos',h=>h+' +1.5 golos',c=>ov(c.lh,1.5),r=>r.hg>1);
+add('a15','Golos',(h,a)=>a+' +1.5 golos',c=>ov(c.la,1.5),r=>r.ag>1);
+[8.5,9.5,10.5,11.5].forEach(x=>{
+  add('co'+x,'Cantos',()=>'Mais de '+x+' cantos',c=>ov(c.lc,x),r=>r.hc+r.ac>x);
+  add('cu'+x,'Cantos',()=>'Menos de '+x+' cantos',c=>1-ov(c.lc,x),r=>r.hc+r.ac<x)});
+[2.5,3.5,4.5].forEach(x=>{
+  add('yo'+x,'Cartões',()=>'Mais de '+x+' amarelos',c=>ov(c.ly,x),r=>r.hy+r.ay>x);
+  add('yu'+x,'Cartões',()=>'Menos de '+x+' amarelos',c=>1-ov(c.ly,x),r=>r.hy+r.ay<x)});
+add('p1o','Partes',()=>'1ª parte: +0.5 golos',c=>ov(c.l1,.5),r=>r.h1h+r.h1a>0);
+add('p1o2','Partes',()=>'1ª parte: +1.5 golos',c=>ov(c.l1,1.5),r=>r.h1h+r.h1a>1);
+add('p1u','Partes',()=>'1ª parte: -1.5 golos',c=>1-ov(c.l1,1.5),r=>r.h1h+r.h1a<2);
+add('p2o','Partes',()=>'2ª parte: +1.5 golos',c=>ov(c.l2,1.5),r=>(r.hg-r.h1h)+(r.ag-r.h1a)>1);
+add('p2u','Partes',()=>'2ª parte: -1.5 golos',c=>1-ov(c.l2,1.5),r=>(r.hg-r.h1h)+(r.ag-r.h1a)<2);
+const DM=Object.fromEntries(D.map(d=>[d.id,d]));
+
+function predict(H,A){
+  const[lh,la]=ex(H,A,'g','gc'),[c1,c2]=ex(H,A,'c','cc'),[y1,y2]=ex(H,A,'y','yc'),[a1,a2]=ex(H,A,'h1','h1c'),[b1,b2]=ex(H,A,'h2','h2c');
+  const c={lh,la,lc:c1+c2,ly:y1+y2,l1:a1+a2,l2:b1+b2,S(f){let s=0;for(let h=0;h<=10;h++)for(let a=0;a<=10;a++)if(f(h,a))s+=pois(lh,h)*pois(la,a);return s}};
+  const all=D.map(d=>({id:d.id,cat:d.cat,l:d.lab(H,A),p:d.p(c)})).sort((a,b)=>b.p-a.p);
+  const n={};const top=[];
+  for(const x of all){if(x.p>.9||x.p<.5)continue;n[x.cat]=(n[x.cat]||0)+1;if(n[x.cat]>3)continue;top.push(x);if(top.length==10)break}
+  return{c,top,n:Math.min(T[H].h.n+T[H].a.n,T[A].h.n+T[A].a.n)};
+}
+function form(t){
+  return played.filter(p=>p.H==t||p.A==t).slice(-5).map(p=>{const g=p.H==t?p.hg-p.ag:p.ag-p.hg;return`<span class="f" style="background:${g>0?'var(--ok)':g<0?'var(--ko)':'#999'}">${g>0?'V':g<0?'D':'E'}</span>`}).join('')}
+function save(m,top){const P=ls('preds')||{};const k=iso(m.d)+'|'+m.H+'|'+m.A;if(!P[k])P[k]={d:iso(m.d),H:m.H,A:m.A,it:top.map(x=>({id:x.id,l:x.l,p:x.p}))};ls('preds',P)}
+
+function show(t){
+  tab=t;document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.t==t));
+  if(!played.length)return;
+  if(t=='j')jogos();else if(t=='r')resultados();else equipas();
+}
+document.querySelectorAll('nav a').forEach(a=>a.onclick=()=>show(a.dataset.t));
+function jogos(){
+  const names=Object.keys(T).sort();
+  const nx=fix.slice(0,20);
+  app.innerHTML=(nx.length?`<div class="c row" style="align-items:center"><small>Próximos jogos</small><button class="g" onclick="saveAll()">Guardar palpites dos próximos 10</button></div>`:'<div class="c mu">Sem calendário disponível. Escolhe os jogos abaixo.</div>')+
+  nx.map((m,i)=>`<div class="c m" onclick="detail(${i})"><div><b>${m.H}</b> vs <b>${m.A}</b><br><small>${fmt(m.d)} ${m.t||''}</small></div><span>›</span></div>`).join('')+
+  `<div class="c"><small>Escolher manualmente</small><select id="sh">${names.map(n=>`<option>${n}</option>`).join('')}</select><select id="sa">${names.map((n,i)=>`<option${i==1?' selected':''}>${n}</option>`).join('')}</select><button onclick="detail(-1)">Ver palpites</button></div>`;
+}
+function saveAll(){fix.slice(0,10).forEach(m=>save(m,predict(m.H,m.A).top));alert('Palpites guardados. Vê o resultado no separador Resultados.')}
+function detail(i){
+  const m=i>=0?fix[i]:{H:$('#sh').value,A:$('#sa').value,d:null};
+  if(m.H==m.A)return;
+  const P=predict(m.H,m.A);if(m.d)save(m,P.top);
+  const c=P.c;
+  app.innerHTML=`<div class="c"><button class="g" onclick="show('j')">‹ Voltar</button>
+  <h2 style="margin:10px 0 2px;font-size:17px">${m.H} vs ${m.A}</h2><small>${m.d?fmt(m.d):'Jogo manual'}${P.n<10?' · ⚠ poucos jogos disputados, fiabilidade baixa':''}</small>
+  <p style="margin:10px 0 0">Forma: ${m.H} ${form(m.H)}<br>${m.A} ${form(m.A)}</p></div>
+  <div class="c"><b>Top 10 palpites</b>${P.top.map((x,k)=>`<div class="r"><div class="row"><span>${k+1}. ${x.l}</span><b>${(x.p*100).toFixed(0)}%</b></div><div class="bar"><i style="width:${x.p*100}%"></i></div><small>${x.cat}</small></div>`).join('')}
+  <small>${m.d?'✔ Guardado para acompanhamento.':''} Probabilidades >90% ou <50% são omitidas.</small></div>
+  <div class="c"><b>Previsão do modelo</b><div class="row"><span>Golos esperados</span><span>${c.lh.toFixed(2)} - ${c.la.toFixed(2)}</span></div><div class="row"><span>Cantos totais</span><span>${c.lc.toFixed(1)}</span></div><div class="row"><span>Amarelos totais</span><span>${c.ly.toFixed(1)}</span></div><div class="row"><span>Golos 1ª / 2ª parte</span><span>${c.l1.toFixed(2)} / ${c.l2.toFixed(2)}</span></div></div>
+  ${teamBox(m.H,'h')}${teamBox(m.A,'a')}`;
+  scrollTo(0,0);
+}
+function teamBox(t,v){
+  const x=T[t][v],y=T[t][v=='h'?'a':'h'],f=k=>(x[k]/x.n).toFixed(2);
+  return`<div class="c"><b>${t}</b> <small>(${v=='h'?'em casa':'fora'}, ${x.n} jogos)</small>
+  <div class="row"><span>Golos marcados / sofridos</span><span>${f('g')} / ${f('gc')}</span></div>
+  <div class="row"><span>Sofre na 1ª / 2ª parte</span><span>${f('h1c')} / ${f('h2c')}</span></div>
+  <div class="row"><span>Marca na 1ª / 2ª parte</span><span>${f('h1')} / ${f('h2')}</span></div>
+  <div class="row"><span>Cantos a favor / contra</span><span>${f('c')} / ${f('cc')}</span></div>
+  <div class="row"><span>Amarelos</span><span>${f('y')}</span></div></div>`;
+}
+function resultados(){
+  const P=ls('preds')||{},ks=Object.keys(P).sort().reverse();
+  let tot=0,hit=0;const cat={};const out=[];
+  ks.forEach(k=>{
+    const p=P[k],m=played.find(x=>x.H==p.H&&x.A==p.A&&iso(x.d)>=p.d);
+    let items='',a=0,n=0;
+    p.it.forEach(i=>{
+      let ok=null;if(m){const v=DM[i.id].ev(m);ok=isNaN(m.hc)&&/^c/.test(i.id)?null:v}
+      if(ok!==null){n++;tot++;const cc=DM[i.id].cat;cat[cc]=cat[cc]||[0,0];cat[cc][1]++;if(ok){a++;hit++;cat[cc][0]++}}
+      items+=`<div class="row"><span>${i.l}</span><span class="${ok===null?'mu':ok?'ok':'ko'}">${(i.p*100).toFixed(0)}% ${ok===null?'⏳':ok?'✔':'✘'}</span></div>`;
+    });
+    out.push(`<div class="c"><div class="row"><b>${p.H} vs ${p.A}</b><span>${m?`${m.hg}-${m.ag} · ${a}/${n}`:'⏳ por jogar'}</span></div><small>${p.d}</small><div style="margin-top:6px">${items}</div></div>`);
+  });
+  app.innerHTML=`<div class="c"><b>Desempenho do modelo</b><div style="font-size:26px;margin:6px 0">${tot?(hit/tot*100).toFixed(0)+'%':'—'} <small>${hit}/${tot} palpites certos</small></div>
+  ${Object.entries(cat).map(([k,v])=>`<div class="row"><span>${k}</span><span>${v[0]}/${v[1]} (${(v[0]/v[1]*100).toFixed(0)}%)</span></div>`).join('')}
+  ${ks.length?`<br><button class="g" onclick="if(confirm('Apagar histórico?')){ls('preds',{});show('r')}">Limpar histórico</button>`:''}</div>`+(out.join('')||'<div class="c mu">Ainda não há palpites guardados. Abre um jogo no separador Jogos.</div>');
+}
+function equipas(){
+  const r=Object.entries(T).map(([t,v])=>{const n=v.h.n+v.a.n,s=k=>(v.h[k]+v.a[k])/n;return{t,n,gf:s('g'),ga:s('gc'),cf:s('c'),ca:s('cc'),h1:s('h1c'),h2:s('h2c'),y:s('y'),pts:played.reduce((q,p)=>q+(p.H==t?(p.hg>p.ag?3:p.hg==p.ag):p.A==t?(p.ag>p.hg?3:p.hg==p.ag):0),0)}}).sort((a,b)=>b.pts-a.pts);
+  app.innerHTML=`<div class="c tw"><b>Médias por jogo da época</b><table><tr><th>Equipa</th><th>Pts</th><th>GM</th><th>GS</th><th>C+</th><th>C-</th><th>GS 1ªP</th><th>GS 2ªP</th><th>Am.</th></tr>${r.map(x=>`<tr><td>${x.t}</td><td>${x.pts}</td><td>${x.gf.toFixed(1)}</td><td>${x.ga.toFixed(1)}</td><td>${x.cf.toFixed(1)}</td><td>${x.ca.toFixed(1)}</td><td>${x.h1.toFixed(2)}</td><td>${x.h2.toFixed(2)}</td><td>${x.y.toFixed(1)}</td></tr>`).join('')}</table><small>GM/GS golos marcados/sofridos · C+/C- cantos a favor/contra · Am. amarelos</small></div>`;
+}
+load();
+</script>
+</body>
+</html>
